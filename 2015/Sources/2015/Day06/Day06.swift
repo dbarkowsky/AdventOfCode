@@ -7,7 +7,7 @@ class Day06 : Day {
 
   override init(fileName: String){
     super.init(fileName: fileName)
-    commands = input.split(separator: "\r\n").map{ String($0) }
+    commands = input.split(whereSeparator: \.isNewline).map{ String($0) }
     commandTuples = commands.map{ ParseCommands($0) }
   }
 

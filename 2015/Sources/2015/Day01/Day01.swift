@@ -5,7 +5,7 @@ class Day01 : Day {
   override init(fileName: String){
     super.init(fileName: fileName)
     // Break up input
-    listOfCommands = input.split(separator: "")
+      listOfCommands = input.map { Substring(String($0)) }
     listOfCommands.removeLast() // remove /r/n from end
   }
 

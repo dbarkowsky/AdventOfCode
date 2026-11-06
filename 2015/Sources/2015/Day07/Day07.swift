@@ -9,7 +9,7 @@ class Day07 : Day {
 
   override init(fileName: String){
     super.init(fileName: fileName)
-    commands = input.split(separator: "\r\n").map{ String($0) }
+    commands = input.split(whereSeparator: \.isNewline).map{ String($0) }
     registerTuples = commands.map{ ParseInput($0) }
   }
 
@@ -24,7 +24,7 @@ class Day07 : Day {
 
   // Turn command lines into command tuples
   func ParseInput(_ command: String) -> (command: String, register: String) {
-    let pair = command.split(separator: " -> ").map{ String($0) }
+    let pair = command.components(separatedBy: " -> ")
     return (command: pair[0], register: pair[1])
   }
 

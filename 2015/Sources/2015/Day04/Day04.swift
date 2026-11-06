@@ -5,7 +5,7 @@ class Day04 : Day {
 
   override init(fileName: String){
     super.init(fileName: fileName)
-    secretKey = String(input.split(separator: "\r\n").first!)
+    secretKey = String(input.split(whereSeparator: \.isNewline).first!)
   }
 
   func FindAppendedNumForPrefix(_ prefix: String, startAt: Int = 0) -> Int {

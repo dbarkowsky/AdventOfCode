@@ -8,7 +8,8 @@ class Day08 : Day {
   override init(fileName: String){
     super.init(fileName: fileName)
     // Break up input
-    listOfTuples = input.split(separator: "\r\n").map{ (raw: #"\#(String($0))"#, actual: String($0)) }
+    // Originally, I used .split(separator: "\r\n"), but that didn't work on Mac. Caused headaches.
+    listOfTuples = input.split(whereSeparator: \.isNewline).map{ (raw: #"\#(String($0))"#, actual: String($0)) }
   }
 
   func RemoveOuterQuotes(_ word: String) -> String {
@@ -26,19 +27,25 @@ class Day08 : Day {
   // Otherwise, they would affect the following steps.
   func Sanitize(word: String) -> String {
     var transformedWord = RemoveOuterQuotes(word)
-    while let r = transformedWord.range(of: "\\\\")
-    {
-        transformedWord.replaceSubrange(r, with: "7")
-    }
-    while let r = transformedWord.range(of: "\\\"")
-    {
-        transformedWord.replaceSubrange(r, with: "8")
-    }
-    while let r = transformedWord.range(of: "\\x")
-    {
-        transformedWord.replaceSubrange(r, with: "")
-        transformedWord.replaceSubrange(r, with: "9")
-    }
+      // Replace escaped backslashes
+      transformedWord = transformedWord.replacingOccurrences(
+          of: "\\\\",
+          with: "7"
+      )
+
+      // Replace escaped quotation marks
+      transformedWord = transformedWord.replacingOccurrences(
+          of: "\\\"",
+          with: "8"
+      )
+
+      // Replace hexadecimal escapes (\xNN)
+      // My original approach didn't catch the numbers after \x.
+      transformedWord = transformedWord.replacingOccurrences(
+          of: "\\\\x[0-9a-fA-F]{2}",
+          with: "9",
+          options: .regularExpression
+      )
 
     return transformedWord
   }

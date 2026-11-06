@@ -6,7 +6,7 @@ class Day02 : Day {
   override init(fileName: String){
     super.init(fileName: fileName)
     // Break up input
-    listOfBoxes = input.split(separator: "\r\n")
+    listOfBoxes = input.split(whereSeparator: \.isNewline)
     do{
       try listOfBoxTuples = listOfBoxes.map(DimensionsToTuple) // from "1x1x1" to (1,1,1)
     } catch {

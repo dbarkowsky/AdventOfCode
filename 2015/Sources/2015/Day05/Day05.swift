@@ -4,7 +4,7 @@ class Day05 : Day {
 
   override init(fileName: String){
     super.init(fileName: fileName)
-    words = input.split(separator: "\r\n").map{ String($0) }
+    words = input.split(whereSeparator: \.isNewline).map{ String($0) }
     words.removeLast() // removing \r\n
   }
 
