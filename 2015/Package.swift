@@ -5,6 +5,9 @@ import PackageDescription
 
 let package = Package(
     name: "2015",
+    platforms: [
+        .macOS(.v13)
+    ],
     products: [
         // Products define the executables and libraries a package produces, making them visible to other packages.
         .executable(
@@ -16,5 +19,5 @@ let package = Package(
         // Targets can depend on other targets in this package and products from dependencies.
         .executableTarget(
             name: "2015"),
-    ]
+    ],
 )
