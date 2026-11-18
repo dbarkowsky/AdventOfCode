@@ -28,7 +28,6 @@ class Day09: Day {
             } else {
                 print("Bad Number", parts[1])
             }
-            print(map)
         }
     }
 
@@ -86,7 +85,7 @@ class Day09: Day {
         return record
     }
 
-    func Part01() {
+    func Part01() -> Int {
         // For each location, we're going to build a tree, where each child level is the remaining unvisited locations.
         // Why each location? Because we can't guarantee which one will be at the end/beginning of a journey.
         let locations = Set<String>(map.keys)
@@ -100,11 +99,11 @@ class Day09: Day {
             }
         }
         // Answer should be which path on the tree had the lowest collective weight between nodes.
-        print(min)
+        return min
     }
 
     // Same as Part01, but reworked to find the max.
-    func Part02() {
+    func Part02() -> Int {
         let locations = Set<String>(map.keys)
         var max = Int.min
         for current in locations {
@@ -115,6 +114,6 @@ class Day09: Day {
                 max = distance
             }
         }
-        print(max)
+        return max
     }
 }
