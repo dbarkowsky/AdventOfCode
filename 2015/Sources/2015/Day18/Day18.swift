@@ -9,6 +9,7 @@ import Foundation
 
 // Another one that I thought would be great for sets.
 // But this solution turned out to be very slow, I think because I iterate through the whole grid each time.
+// I later tested this against a solution that uses a single array to track each set of lights, and it was only 25% faster (less than a second).
 class Day18: Day {
     // This is how I learn there are structs in Swift...
     struct Light: Hashable {
