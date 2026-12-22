@@ -1,140 +1,132 @@
 //
-//  Day18.swift
+//  Day19.swift
 //  2015
 //
-//  Created by Dylan Barkowsky on 2026-12-18.
+//  Created by Dylan Barkowsky on 2026-12-16.
 //
 
 import Foundation
+import RegexBuilder // The only way to dynamically do regex, I think.
 
-// Another one that I thought would be great for sets.
-// But this solution turned out to be very slow, I think because I iterate through the whole grid each time.
-// I later tested this against a solution that uses a single array to track each set of lights, and it was only 25% faster (less than a second).
-class Day18: Day {
-    // This is how I learn there are structs in Swift...
-    struct Light: Hashable {
-      let x: Int
-      let y: Int
-    }
-    // If it's on, it's here. Otherwise, it's off.
-    var on = Set<Light>()
-    // One for a previous iteration (or first) and one for tracking the new iteration
-    var oldOn = Set<Light>()
-    var newOn = Set<Light>()
+class Day19: Day {
+
+    var startingMolecule = ""
+    var replacementMap = [String:[String]]()
+    var uniqueMolecules = Set<String>()
     
-    var bankY = 0 // Width
-    var bankX = 0 // Height
+    var stepsCache = [String: Int]()
     
     override init(fileName: String) {
         super.init(fileName: fileName)
         let lines = input.split(whereSeparator: \.isNewline)
-        bankX = lines.count
         for (x, line) in lines.enumerated() {
-            let lights = line.split(separator: "")
-            bankY = lights.count
-            for (y, light) in lights.enumerated() {
-                if light == "#" {
-                    on.insert(Light(x: x, y: y))
+            if x == lines.count - 1 {
+                // then the next line is the final one with the starting input
+                startingMolecule = String(lines[x])
+                break
+            } else if x < lines.count - 1{
+                // It's a molecule replacement instruction
+                let parts = line.split(separator: " => ")
+                let key = String(parts.first!)
+                let value = String(parts.last!)
+                if replacementMap[key] == nil {
+                    replacementMap[key] = [String]()
                 }
+                replacementMap[key]!.append(value)
             }
         }
     }
 
-    // Simple loop
+    // Brainstorm: Find locations of elements via regex
+    // Then replace each location with each possible swap, one at a time.
+    // Record result in Set as we go
     func Part01() -> Int {
-        let steps = 100
-        oldOn = on
-        for _ in 0..<steps {
-            RunStep()
-            oldOn = newOn
-            newOn = Set<Light>()
+        for key in replacementMap.keys {
+            let regex = Regex {
+                key
+            }
+            let matches = startingMolecule.matches(of: regex)
+            for match in matches {
+                for value in replacementMap[key]! {
+                    var newMolecule = startingMolecule
+                    newMolecule.replaceSubrange(match.startIndex..<match.endIndex, with: value)
+                    uniqueMolecules.insert(newMolecule)
+                }
+            }
         }
-        return oldOn.count
+        return uniqueMolecules.count
+    }
+    
+    // A math approach that I never would have gotten without help.
+    // Some elements (Ar, Rn, and Y) are only ever on the right side of the map.
+    // And the replacements follow a specific pattern
+        // Either 1 element becomes 2
+        // 1 becomes 4 if Rn and Ar are involved. They always work like brackets (X) = RnXAr
+        // 1 becomes 6 if all three are involved. Y is just a separator. There's always something on either side. e.g. ClRnXYXAr
+        // and this Y pattern scales if we keep adding Ys, but 1 -> 8 is the biggest in my input
+    func Part02() -> Int {
+        let elements = startingMolecule.split(separator: #/(?=[A-Z])/#).map(String.init)
+        
+        let totalElements = elements.count
+        // So, we can subtract for every one of these nothing-burger elements.
+        let rnCount = elements.filter { $0 == "Rn" }.count
+        let arCount = elements.filter { $0 == "Ar" }.count
+        let yCount = elements.filter { $0 == "Y" }.count * 2// Two here, because it only goes in those split cases mentioned above.
+        
+        return totalElements - rnCount - arCount - yCount - 1 // -1 for the original "e" step.
     }
 
-    func Part02() -> Int {
-        // Same idea, but we need to set the corners on at the start of each step
-        // Then again at the end
-        let steps = 100
-        oldOn = on // reset
-        for _ in 0..<steps {
-            StickCornersOn()
-            RunStep()
-            oldOn = newOn
-            newOn = Set<Light>()
-        }
-        StickCornersOn()
-        return oldOn.count
+    
+    // Tried this approach first, working from "e" and building up.
+    // It never finished, maybe too many combinations to try.
+    // Abandoned in favour of the above approach.
+    
+    // Brainstorm: It's a tree-walking exercise?
+    // Except each node of the tree can have many child nodes.
+    func Part02Try1() -> Int {
+        let molecule = "e"
+        // I used -1 here so the first step with "e" is actually 0 steps so far
+        ExploreTimelines(molecule: molecule, steps: -1)
+        return stepsCache[startingMolecule]!
     }
     
-    func StickCornersOn(){
-        let corners = [[0, 0], [0, bankY - 1], [bankX - 1, 0], [bankX - 1, bankY - 1]]
-        for c in corners {
-            let light = Light(x: c.first!, y: c.last!)
-            oldOn.insert(light)
+    func ExploreTimelines(molecule: String, steps: Int) {
+        let newSteps = steps + 1
+        
+        // Is this bigger than the target molecule?
+        // Then we've gone too far. It can only ever grow
+        if (molecule.count > startingMolecule.count) {
+            return
         }
-    }
-    
-    func PrintLights(grid: Set<Light>) {
-        for x in 0..<bankX {
-            var row = ""
-            for y in 0..<bankY {
-                let light = Light(x: x, y: y)
-                if IsOn(light: light) {
-                    row += "#"
-                } else {
-                    row += "."
-                }
+        
+        // Have we seen this molecule before? Record if fewer steps and exit otherwise.
+        if stepsCache[molecule] == nil || stepsCache[molecule]! > newSteps {
+            stepsCache[molecule] = newSteps
+            // What if this is the original molecule?
+            if (molecule == startingMolecule){
+                // Also return, because we don't need to iterate past this
+                return
             }
-            print(row)
+        } else if stepsCache[molecule]! <= newSteps {
+            // Returning because we've already been to this stage in fewer or the same amount of steps
+            return
         }
-        print()
-    }
-    
-    func RunStep() {
-        // For each possible light, we need to check if it's on, then handle appropriately.
-        for x in 0..<bankX {
-            for y in 0..<bankY {
-                let light = Light(x: x, y: y)
-                if IsOn(light: light) {
-                    HandleOnLight(light: light)
-                } else {
-                    HandleOffLight(light: light)
-                }
-            }
-        }
-    }
-    
-    func HandleOffLight(light: Light){
-        let count = CountSurroundingOnLights(light: light)
-        if count == 3 {
-            // light turns on
-            newOn.insert(light)
-        }
-    }
-    
-    func HandleOnLight(light: Light){
-        let count = CountSurroundingOnLights(light: light)
-        if count == 2 || count == 3 {
-            // light stays on
-            newOn.insert(light)
-        }
-        // else, light turns off simply by not turning it on in new set
-    }
-    
-    func CountSurroundingOnLights(light: Light) -> Int {
-        let surroundingDiff = [[-1,-1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]]
-        var count = 0
-        for diff in surroundingDiff {
-            let lightToCheck = Light(x: light.x + diff.first!, y: light.y + diff.last!)
-            if IsOn(light: lightToCheck){
-                count += 1
+        
+        // Break up molecule into its various parts
+        let parts = molecule.split(separator: #/(?=[A-Z])/#)
+        let stringParts = parts.map(String.init)
+        // for each part
+        for (index, part) in stringParts.enumerated() {
+            // swap out this part with one of its downstream elements
+            guard let replacements = replacementMap[part] else { continue }
+            for element in replacements {
+                var partsCopy = stringParts
+                partsCopy[index] = element
+                // Then combine and explore deeper
+                let newMolecule = partsCopy.joined(separator: "")
+                ExploreTimelines(molecule: newMolecule, steps: newSteps)
             }
         }
-        return count
     }
     
-    func IsOn(light: Light) -> Bool {
-        return oldOn.contains(light)
-    }
 }
