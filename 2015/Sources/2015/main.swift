@@ -1,12 +1,12 @@
 import Foundation
 
 // Thanks @HarshilShah for this idea.
-typealias CurrentDay = Day20
+typealias CurrentDay = Day21
 
 let startTime = Date()
 
 print("\n--- Input---")
-let day = CurrentDay(fileName: "Day20.txt")
+let day = CurrentDay(fileName: "Day21.txt")
 print("Part 1: \(day.Part01())")
 print("Part 2: \(day.Part02())")
 
