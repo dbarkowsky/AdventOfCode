@@ -92,20 +92,59 @@ class Day21: Day {
     // If it's the cheapest of its category, then unequip it
     // Then try to fight again and repeat
     func Part01() -> Int {
-        var won = DoesPlayerWin()
+        var won = DoesPlayerWin(player)
 
         while won {
             DowngradePlayer()
-            won = DoesPlayerWin()
+            won = DoesPlayerWin(player)
         }
-        return CalculatePlayerWorth()
+        return CalculatePlayerWorth(player)
     }
 
     // most amount spent to lose
-    // but this is just one below least spent to win, right?
+    // but this is just one below least spent to win, right? -> turns out no.
+    // the way we downgrade the player is too optimal, but we need weird builds that are expensive but useless
+    // must check each combo of items and track costs
+    // this is sad because I could have just done this once for part 1 and 2 at the same time...
     func Part02() -> Int {
-        DowngradePlayer()
-        return CalculatePlayerWorth()
+        // make combos
+        // We'll use the index of every section, but add nil by to the options
+        let armourOptions: [Item?] = [nil] + armour
+        let ringOptions: [Item?] = [nil] + rings
+        var playerCombos = [Player]()
+        // note that weapons has no +1 because it can't be nil
+        for weapon in weapons {
+            for armourItem in armourOptions {
+                // Case 1: 0 rings
+                playerCombos.append(Player(hp: 100, weapon: weapon, armour: armourItem, ring1: nil, ring2: nil))
+                
+                // Case 2: 1 or 2 rings (using indices 0...6 where 0 is nil)
+                for r1 in 0..<ringOptions.count {
+                    for r2 in (r1 + 1)..<ringOptions.count {
+                        playerCombos.append(Player(
+                            hp: 100,
+                            weapon: weapon,
+                            armour: armourItem,
+                            ring1: ringOptions[r1],
+                            ring2: ringOptions[r2]
+                        ))
+                    }
+                }
+            }
+        }
+        // Now check all the players, tracking max loss (and min win, although we already did part 1)
+        var minWin = Int.max
+        var maxLoss = Int.min
+        for localPlayer in playerCombos{
+            let isWin = DoesPlayerWin(localPlayer)
+            let worth = CalculatePlayerWorth(localPlayer)
+            if isWin && worth < minWin{
+                minWin = worth
+            } else if !isWin && worth > maxLoss {
+                maxLoss = worth
+            }
+        }
+        return maxLoss
     }
 
     func DowngradePlayer() {
@@ -158,30 +197,27 @@ class Day21: Day {
         }
     }
 
-    func DoesPlayerWin() -> Bool {
+    func DoesPlayerWin(_ player: Player) -> Bool {
         // Work with copies so we don't mess up originals
         var playerCopy = player
         var enemyCopy = enemy
 
         // min damage of 1
         while true {
-            //            print("round")
             // Player attacks enemy
-            enemyCopy.hp -= max(CalculatePlayerAttack() - enemyCopy.armour, 1)
+            enemyCopy.hp -= max(CalculatePlayerAttack(player) - enemyCopy.armour, 1)
             if enemyCopy.hp <= 0 {
                 return true
             }
             // Enemy attacks player
-            playerCopy.hp -= max(enemyCopy.damage - CalculatePlayerDefense(), 1)
+            playerCopy.hp -= max(enemyCopy.damage - CalculatePlayerDefense(player), 1)
             if playerCopy.hp <= 0 {
                 return false
             }
-            //            print(playerCopy)
-            //            print(enemyCopy)
         }
     }
 
-    func CalculatePlayerAttack() -> Int {
+    func CalculatePlayerAttack(_ player: Player) -> Int {
         var attack = 0
         attack += player.weapon.damage
         if player.ring1 != nil {
@@ -193,7 +229,7 @@ class Day21: Day {
         return attack
     }
 
-    func CalculatePlayerDefense() -> Int {
+    func CalculatePlayerDefense(_ player: Player) -> Int {
         var defense = 0
         if player.armour != nil {
             defense += player.armour!.armour
@@ -207,7 +243,7 @@ class Day21: Day {
         return defense
     }
 
-    func CalculatePlayerWorth() -> Int {
+    func CalculatePlayerWorth(_ player: Player) -> Int {
         var worth = 0
         worth += player.weapon.cost
         if player.armour != nil {
