@@ -93,13 +93,17 @@ class Day22: Day {
         return manaTracker
     }
 
+    // Same thing, but hard mode option
     func Part02() -> Int {
-        return -1
+        manaTracker = Int.max // forgetting this got me!
+        let startingState = State(player: startingPlayer, enemy: startingEnemy, manaUsed: 0, next: Next.Player, effects: [])
+        let won = Turn(state: startingState, isHard: true)
+        return manaTracker
     }
     
     // Executes a single turn.
     // Returns bool indicating if the player won or not. True == enemy is dead, False == player is dead or has no means of gaining mana.
-    func Turn(state: State) -> Bool {
+    func Turn(state: State, isHard: Bool = false) -> Bool {
 //        print(state.player, state.enemy, state.effects)
         var nextEffects = Array<Spell>()
         var player = state.player
@@ -115,6 +119,16 @@ class Day22: Day {
         if state.next == .Enemy {
             player.armour = 0 // assume shield expired. It will reapply this turn if not.
         }
+        
+        // If hard mode, take one tick of damage on player's turn
+        if isHard && state.next == .Player {
+            player.hp -= 1
+        }
+        
+        if player.hp <= 0 {
+            return false
+        }
+        
         for spell in state.effects {
             // Do effect
             switch spell.name {
@@ -138,10 +152,11 @@ class Day22: Day {
             }
         }
         
+        // This didn't affect the answer, and it actually slows it down, only a few milliseconds but consistently.
         // too mana poor to cast anything.
-        if player.mana < magicMissile.cost {
-            return false
-        }
+//        if player.mana < magicMissile.cost {
+//            return false
+//        }
         
         // Is enemy dead from effects?
         if enemy.hp <= 0 {
@@ -229,7 +244,7 @@ class Day22: Day {
                 let newState = State(
                     player: tempPlayer, enemy: tempEnemy, manaUsed: tempManaUsed, next: Next.Enemy, effects: tempNextEffect
                 )
-                if Turn(state: newState) {
+                if Turn(state: newState, isHard: isHard) {
                     won = true
                 }
             }
@@ -248,7 +263,7 @@ class Day22: Day {
             let newState = State(
                 player: player, enemy: enemy, manaUsed: manaUsed, next: Next.Player, effects: nextEffects
             )
-            return Turn(state: newState)
+            return Turn(state: newState, isHard: isHard)
         }
     }
 }
