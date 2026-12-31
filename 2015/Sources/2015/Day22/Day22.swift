@@ -89,7 +89,7 @@ class Day22: Day {
     // Keep opting for the cheapest move, then continue that path, returning to the next most costly path if it fails.
     func Part01() -> Int {
         let startingState = State(player: startingPlayer, enemy: startingEnemy, manaUsed: 0, next: Next.Player, effects: [])
-        let won = Turn(state: startingState)
+        let _ = Turn(state: startingState)
         return manaTracker
     }
 
@@ -97,7 +97,7 @@ class Day22: Day {
     func Part02() -> Int {
         manaTracker = Int.max // forgetting this got me!
         let startingState = State(player: startingPlayer, enemy: startingEnemy, manaUsed: 0, next: Next.Player, effects: [])
-        let won = Turn(state: startingState, isHard: true)
+        let _ = Turn(state: startingState, isHard: true)
         return manaTracker
     }
     
@@ -108,7 +108,7 @@ class Day22: Day {
         var nextEffects = Array<Spell>()
         var player = state.player
         var enemy = state.enemy
-        var manaUsed = state.manaUsed
+        let manaUsed = state.manaUsed
         
         // if this path isn't better than our current best, then there's no point continuing
         if manaUsed >= manaTracker {

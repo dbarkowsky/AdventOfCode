@@ -48,7 +48,7 @@ class Day24: Day {
             // Look at combos we've already tried...
             for item in currentLevel {
                 let nextIndex = item.lastIndex + 1  // so we avoid duplicates
-                guard nextIndex < packages.count else { continue } // skip ones
+                guard nextIndex < packages.count else { continue } // this doesn't come into play, but avoids a potential range issue below
 
                 // ...and add another number
                 for i in nextIndex..<packages.count {
